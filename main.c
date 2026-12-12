@@ -1,16 +1,8 @@
-#include <assert.h>
-#include <stdbool.h>
-#include <stdio.h>
+#include <stdint.h>
 #include <ncurses.h>
+#include <time.h>
 
-void DisplayField(int n, int m, char field[n][m]) {
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < m; ++j) {
-            printf("%c", field[i][j]);
-        }
-        printf("%c", '\n');
-    }
-}
+int64_t nanosecsInSec = 1000000000;
 
 enum Direction {
     UP = 119, RIGHT = 100, DOWN = 115, LEFT = 97, INVALID
@@ -31,46 +23,45 @@ enum Direction GetDirection(char input) {
     }
 }
 
+int64_t GetTimespecDiscrepancy(struct timespec ts1, struct timespec ts2) {
+    int64_t secsInNano = (ts1.tv_sec - ts2.tv_sec) * nanosecsInSec;
+    return secsInNano + ts1.tv_nsec - ts2.tv_nsec;
+}
+
 int main() {
     int n = 8;
     int m = 16;
-    // char field[n][m];
-
-    // for (int i = 0; i < n; ++i) {
-    //     field[i][0] = '|';
-    //     field[i][m - 1] = '|';
-    // }
-    // for (int j = 0; j < m; ++j) {
-    //     field[0][j] = '-';
-    //     field[n - 1][j] = '-';
-    // }
-    // for (int i = 1; i < n - 1; ++i) {
-    //     for (int j = 1; j < m - 1; ++j) {
-    //         field[i][j] = ' ';
-    //     }
-    // }
-
-    // DisplayField(n, m, field);
 
     initscr();
     cbreak();
     noecho();
 
     int input;
-    
-    
+    char snake[n * m];
+    snake[0] = '#';
+
     WINDOW* fieldWindow = newwin(n, m, 0, 0);
     wborder(fieldWindow, 0, 0, 0, 0, 0, 0, 0, 0);
     wrefresh(fieldWindow);
-    
+
+    struct timespec prevTs;
+    timespec_get(&prevTs, TIME_UTC);
+
     while (true) {
+        struct timespec ts;
+        timespec_get(&ts, TIME_UTC);
+
+        if (GetTimespecDiscrepancy(ts, prevTs) > nanosecsInSec) {
+            // move snake
+        }
+
         input = wgetch(fieldWindow);
         enum Direction direction = GetDirection(input);
-        
+
         if (direction != INVALID) {
             waddch(fieldWindow, direction);
         }
-        
+
         wrefresh(fieldWindow);
     }
 
