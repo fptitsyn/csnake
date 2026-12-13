@@ -3,6 +3,7 @@
 #include <time.h>
 
 const int64_t NANOSECS_IN_SECS = 1000000000;
+float speedMultiplier = 1;
 
 enum Direction {
     UP, RIGHT, DOWN, LEFT , INVALID
@@ -39,24 +40,24 @@ int main() {
     int input;
     char snake[n * m];
     snake[0] = '#';
+    
+    enum Direction direction = RIGHT;
+    
+    struct timespec prevTs;
+    timespec_get(&prevTs, TIME_UTC);
 
     WINDOW* fieldWindow = newwin(n, m, 0, 0);
     wborder(fieldWindow, 0, 0, 0, 0, 0, 0, 0, 0);
-    wrefresh(fieldWindow);
-
-    struct timespec prevTs;
-    timespec_get(&prevTs, TIME_UTC);
-    // mvwaddch(fieldWindow, n / 2, m / 2, snake[0]);
-    
-    enum Direction direction = RIGHT;
     wmove(fieldWindow, 1, 1);
     wrefresh(fieldWindow);
+    
+    nodelay(fieldWindow, 1);
     
     while (true) {
         struct timespec ts;
         timespec_get(&ts, TIME_UTC);
 
-        if (GetTimespecDiscrepancy(ts, prevTs) > NANOSECS_IN_SECS) {
+        if (GetTimespecDiscrepancy(ts, prevTs) > NANOSECS_IN_SECS * speedMultiplier) {
             prevTs = ts;
             
             int y, x;
@@ -71,18 +72,42 @@ int main() {
                 continue;
             }
             
-            mvwaddch(fieldWindow, y, x, snake[0]);
+            int offsetY = 0, offsetX = 0;
+            if (direction != INVALID) {
+                switch (direction) {
+                    case UP:
+                        offsetY = -1;
+                        break;
+                    case RIGHT:
+                        offsetX = 1;
+                        break;
+                    case DOWN:
+                        offsetY = 1;
+                        break;
+                    case LEFT:
+                        offsetX = -1;
+                        break;
+                    default:
+                        offsetX = 1;
+                        offsetY = 0;
+                }
+            }
+            
+            mvwaddch(fieldWindow, y + offsetY, x + offsetX, snake[0]);
+            
+            int newY, newX;
+            getyx(fieldWindow, newY, newX);
+            if (newX == m || newX == 0 || newY == n - 1 || newY == 0) {
+                break;
+            }
+            
+            wmove(fieldWindow, y + offsetY, x + offsetX);
             wrefresh(fieldWindow);
         }
 
-        // input = wgetch(fieldWindow);
-        // direction = GetDirection(input);
-
-        // if (direction != INVALID) {
-        //     // waddch(fieldWindow, direction);
-        // }
-
-        // wrefresh(fieldWindow);
+        if ((input = wgetch(fieldWindow)) != ERR) {
+            direction = GetDirection(input);
+        }   
     }
 
     endwin();
