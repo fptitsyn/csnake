@@ -116,15 +116,15 @@ int main() {
                     newX = snake[i].x + offsetX;
                 }
                 else {
-                    newY = snake[i-1].y; // already changed
-                    newX = snake[i-1].x;
+                    newY = snake[i-1].y - offsetY;
+                    newX = snake[i-1].x - offsetX;
                 }
 
                 mvwaddch(fieldWindow, newY, newX, snake[i].c);
                 snake[i].x = newX;
                 snake[i].y = newY;
 
-                wmove(fieldWindow, newY, newX);
+                wmove(fieldWindow, snake[0].y, snake[0].x);
                 wrefresh(fieldWindow);
             }
 
