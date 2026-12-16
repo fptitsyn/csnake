@@ -4,7 +4,7 @@
 #include <time.h>
 
 const int64_t NANOSECS_IN_SECS = 1000000000;
-float speedMultiplier = 1;
+float speedMultiplier = 0.5;
 
 enum Direction {
     UP, RIGHT, DOWN, LEFT, INVALID
@@ -37,7 +37,6 @@ struct Point {
 };
 
 void WClearPoint(WINDOW* window, struct Point* point) {
-    // mvwdelch(window, point->y, point->x);
     mvwaddch(window, point->y, point->x, ' ');
     wrefresh(window);
 }
@@ -87,10 +86,7 @@ int main() {
 
         if (GetTimespecDiscrepancy(ts, prevTs) > NANOSECS_IN_SECS * speedMultiplier) {
             prevTs = ts;
-
-            int y, x;
-            getyx(fieldWindow, y, x);
-
+            
             int offsetY = 0, offsetX = 0;
             if (direction != INVALID) {
                 switch (direction) {
@@ -120,7 +116,7 @@ int main() {
                     newX = snake[i].x + offsetX;
                 }
                 else {
-                    newY = snake[i-1].y;
+                    newY = snake[i-1].y; // already changed
                     newX = snake[i-1].x;
                 }
 
@@ -132,7 +128,7 @@ int main() {
                 wrefresh(fieldWindow);
             }
 
-            if (snake[0].x == m || snake[0].x == 0 || snake[0].y == n - 1 || snake[0].y == 0) {
+            if (snake[0].x == m - 1 || snake[0].x == 0 || snake[0].y == n - 1 || snake[0].y == 0) {
                 break;
             }
             
