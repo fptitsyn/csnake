@@ -30,13 +30,25 @@ int64_t GetTimespecDiscrepancy(struct timespec ts1, struct timespec ts2) {
     return secsInNano + ts1.tv_nsec - ts2.tv_nsec;
 }
 
-struct Point {
+typedef struct {
     int x;
     int y;
     char c;
-};
+} Point;
 
-void WClearPoint(WINDOW* window, struct Point* point) {
+size_t AppendSnakeTail(Point snake[], size_t snakeSize) {
+    Point newPoint = {
+        .x = 1,
+        .y = 1,
+        .c = '#'
+    };
+    snake[snakeSize] = newPoint;
+    snakeSize++;
+    
+    return snakeSize;
+}
+
+void WClearPoint(WINDOW* window, Point* point) {
     mvwaddch(window, point->y, point->x, ' ');
     wrefresh(window);
 }
@@ -49,24 +61,20 @@ int main() {
     cbreak();
     noecho();
 
-    int input;
-
-    struct Point snake[n * m];
+    Point snake[n * m];
     size_t snakeSize = 0;
-    struct Point head = {
+    Point head = {
         .c = '0',
-        .x = 2,
-        .y = 1
+        .x = 4,
+        .y = 2
     };
-    snake[0] = head;
+    snake[snakeSize] = head;
     snakeSize++;
-    struct Point second = {
-        .c = '#',
-        .x = 1,
-        .y = 1
-    };
-    snake[1] = second;
-    snakeSize++;
+   
+    snakeSize = AppendSnakeTail(snake, snakeSize);
+    
+    Point apples[n * m];
+    size_t appleCount = 0;
 
     enum Direction direction = RIGHT;
 
@@ -75,11 +83,20 @@ int main() {
 
     WINDOW* fieldWindow = newwin(n, m, 0, 0);
     wborder(fieldWindow, 0, 0, 0, 0, 0, 0, 0, 0);
-    wmove(fieldWindow, 1, 2);
+    
+    mvwaddch(fieldWindow, 5, 5, '@');
+    Point apple = {
+        .x = 5,
+        .y = 5,
+        .c = '@'
+    };
+    apples[appleCount] = apple;
     wrefresh(fieldWindow);
 
     nodelay(fieldWindow, 1);
 
+    int input;
+    
     while (true) {
         struct timespec ts;
         timespec_get(&ts, TIME_UTC);
@@ -107,7 +124,8 @@ int main() {
                         offsetY = 0;
                 }
             }
-
+            
+            int prevX = 0, prevY = 0;
             for (int i = 0; i < snakeSize; ++i) {
                 WClearPoint(fieldWindow, &snake[i]);
                 int newY, newX;
@@ -116,11 +134,17 @@ int main() {
                     newX = snake[i].x + offsetX;
                 }
                 else {
-                    newY = snake[i-1].y - offsetY;
-                    newX = snake[i-1].x - offsetX;
+                    newY = prevY;
+                    newX = prevX;
                 }
 
-                mvwaddch(fieldWindow, newY, newX, snake[i].c);
+                wmove(fieldWindow, newY, newX);
+                if (i == 0 && winch(fieldWindow) == '@') {        
+                   snakeSize = AppendSnakeTail(snake, snakeSize);
+                }
+                waddch(fieldWindow, snake[i].c);
+                prevX = snake[i].x;
+                prevY = snake[i].y;
                 snake[i].x = newX;
                 snake[i].y = newY;
 
