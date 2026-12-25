@@ -47,28 +47,37 @@ size_t AppendSnakeTail(Point snake[], size_t snakeSize) {
     };
     snake[snakeSize] = newPoint;
     snakeSize++;
-    
+
     return snakeSize;
 }
 
-void WClearPoint(WINDOW* window, Point* point) {
-    mvwaddch(window, point->y, point->x, ' ');
-    wrefresh(window);
+bool IsPointInArr(int x, int y, Point arr[], size_t arrSize) {
+    for (int i = 0; i < arrSize; ++i) {
+        if (arr[i].x == x && arr[i].y == y) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
-void SpawnApple(WINDOW* window, int rows, int cols) {
+void SpawnApple(WINDOW* window, int rows, int cols, Point snake[], size_t snakeSize) {
+    bool isInArr;
+    char currChar;
     do {
-        int randX = 1 + rand() % (rows - 1);
-        int randY = 1 + rand() % (cols - 1);
+        int randX = 1 + rand() % (cols - 1);
+        int randY = 1 + rand() % (rows - 1);
+        isInArr = IsPointInArr(randX, randY, snake, snakeSize);
         wmove(window, randY, randX);
-    } while (winch(window) != ' ');
-    
+        currChar = winch(window);
+    } while (isInArr || currChar != ' ');
+
     waddch(window, '@');
-} 
+}
 
 int main() {
     srand(time(NULL));
-    
+
     int rows = 8;
     int cols = 16;
 
@@ -76,18 +85,18 @@ int main() {
     cbreak();
     noecho();
 
-    Point snake[rows * cols];
+    Point snake[(rows - 1) * (cols - 1)];
     size_t snakeSize = 0;
     Point head = {
         .c = '0',
-        .x = 4,
-        .y = 2
+        .x = cols / 2,
+        .y = rows / 2
     };
     snake[snakeSize] = head;
     snakeSize++;
-   
+
     snakeSize = AppendSnakeTail(snake, snakeSize);
-    
+
     enum Direction direction = RIGHT;
 
     struct timespec prevTs;
@@ -95,24 +104,24 @@ int main() {
 
     WINDOW* fieldWindow = newwin(rows, cols, 0, 0);
     wborder(fieldWindow, 0, 0, 0, 0, 0, 0, 0, 0);
-    
+
     wmove(fieldWindow, snake[0].y, snake[1].x);
     wrefresh(fieldWindow);
-    
+
     nodelay(fieldWindow, 1);
 
     int input;
-    
-    SpawnApple(fieldWindow, rows, cols);
+
+    SpawnApple(fieldWindow, rows, cols, snake, snakeSize);
     while (true) {
         struct timespec ts;
         timespec_get(&ts, TIME_UTC);
 
         speedMultiplier = 1 / sqrt((double)snakeSize);
-        
+
         if (GetTimespecDiscrepancy(ts, prevTs) > NANOSECS_IN_SECS * speedMultiplier) {
             prevTs = ts;
-            
+
             int offsetY = 0, offsetX = 0;
             if (direction != INVALID) {
                 switch (direction) {
@@ -133,12 +142,13 @@ int main() {
                         offsetY = 0;
                 }
             }
-            
+
             bool hitItself = 0;
             int prevX = 0, prevY = 0;
-            
+
             for (int i = 0; i < snakeSize; ++i) {
-                WClearPoint(fieldWindow, &snake[i]);
+                mvwaddch(fieldWindow, snake[i].y, snake[i].x, ' ');
+                wrefresh(fieldWindow);
                 int newY, newX;
                 if (i == 0) {
                     newY = snake[i].y + offsetY;
@@ -154,7 +164,7 @@ int main() {
                     int currChar = winch(fieldWindow);
                     if (currChar == '@') {
                         snakeSize = AppendSnakeTail(snake, snakeSize);
-                        SpawnApple(fieldWindow, rows, cols);
+                        SpawnApple(fieldWindow, rows, cols, snake, snakeSize);
                         wmove(fieldWindow, newY, newX);
                         wrefresh(fieldWindow);
                     }
@@ -175,18 +185,18 @@ int main() {
                     break;
                 }
             }
-            
+
             if (hitItself == 1) {
                 break;
             }
-            
+
             if (snake[0].x == cols - 1 || snake[0].x == 0 || snake[0].y == rows - 1 || snake[0].y == 0) {  // out of bounds
                 break;
             }
-            
+
             wrefresh(fieldWindow);
         }
-        
+
         if ((input = wgetch(fieldWindow)) != ERR) {
             direction = GetDirection(input);
         }
