@@ -153,12 +153,17 @@ int main() {
                 if (i == 0) {
                     newY = snake[i].y + offsetY;
                     newX = snake[i].x + offsetX;
+                    
+                    if (IsPointInArr(newX, newY, snake, snakeSize)) {
+                        hitItself = 1;
+                        break;
+                    }
                 }
                 else {
                     newY = prevY;
                     newX = prevX;
                 }
-
+                
                 wmove(fieldWindow, newY, newX);
                 if (i == 0) {
                     int currChar = winch(fieldWindow);
@@ -179,12 +184,12 @@ int main() {
                 wrefresh(fieldWindow);
             }
 
-            for (int i = 1; i < snakeSize; ++i) {
-                if (snake[0].x == snake[i].x && snake[0].y == snake[i].y) {
-                    hitItself = 1;
-                    break;
-                }
-            }
+            // for (int i = 1; i < snakeSize; ++i) {
+            //     if (snake[0].x == snake[i].x && snake[0].y == snake[i].y) {
+            //         hitItself = 1;
+            //         break;
+            //     }
+            // }
 
             if (hitItself == 1) {
                 break;
